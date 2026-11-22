@@ -19,16 +19,16 @@ impl EventBase {
     pub fn from_fields(timestamp: &str, fields: &Vec<&str>, event_type: EventType) -> EventBase {
         if fields.len() >= 9 {
             return EventBase {
-                timestamp: timestamp.parse().unwrap_or(String::default()),
+                timestamp: timestamp.parse().unwrap_or_default(),
                 event_type: event_type,
-                source_guid: fields[1].parse().unwrap_or(String::default()),
-                source_name: fields[2].parse().unwrap_or(String::default()),
-                source_flags: fields[3].parse().unwrap_or(0),
-                source_raid_flags: fields[4].parse().unwrap_or(0),
-                target_guid: fields[5].parse().unwrap_or(String::default()),
-                target_name: fields[6].parse().unwrap_or(String::default()),
-                target_flags: fields[7].parse().unwrap_or(0),
-                target_raid_flags: fields[8].parse().unwrap_or(0),
+                source_guid: fields[1].parse().unwrap_or_default(),
+                source_name: fields[2].parse().unwrap_or_default(),
+                source_flags: fields[3].parse().unwrap_or_default(),
+                source_raid_flags: fields[4].parse().unwrap_or_default(),
+                target_guid: fields[5].parse().unwrap_or_default(),
+                target_name: fields[6].parse().unwrap_or_default(),
+                target_flags: fields[7].parse().unwrap_or_default(),
+                target_raid_flags: fields[8].parse().unwrap_or_default(),
             };
         }
 
