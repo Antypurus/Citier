@@ -74,7 +74,7 @@ fn query_list_tables(connection: &duckdb::Connection) {
 fn main() -> std::process::ExitCode {
     //testing duckdb
     let db_con_config = duckdb::Config::default().access_mode(ReadOnly).unwrap_or_default();
-    let db_conn = match Connection::open_with_flags("data/wowdb/wowdb", db_con_config) {
+    let db_conn = match Connection::open_with_flags("data/wowdb/wow.db", db_con_config) {
         Ok(conn) => conn,
         Err(e) => {
             eprintln!("{e}");
