@@ -18,11 +18,13 @@ use log_parser::events::event::Event;
 use log_parser::tokenizer::event_tokenizer;
 
 use std::collections::HashSet;
-use std::fs;
 use std::io::{BufRead, BufReader};
 use std::process::ExitCode;
 use std::process::exit;
 use std::str::FromStr;
+use std::{eprint, fs, println};
+
+use duckdb::{AccessMode::*, Connection, Result, params};
 
 // Makeup of a WoW Combat Event:
 // 10 Base Parameters:
@@ -44,7 +46,46 @@ const COMTBAT_LOG_PATH: &str = "Archive-WoWCombatLog-083126_184807.txt";
 
 const COMBAT_LOG_TIMESTAMP_DELIMITER: &str = "  ";
 
+fn query_list_tables(connection: &duckdb::Connection) {
+    let query_result = connection.prepare(
+        "
+        SELECT table_name FROM information_schema.tables;
+    ",
+    );
+
+    let Ok(mut query_result_values) = query_result else {
+        return;
+    };
+
+    let Ok(rows) = query_result_values.query_map([], |row| Ok(row.get::<_, String>(0).unwrap_or_default())) else {
+        return;
+    };
+
+    println!("DB Table list:");
+    for row in rows {
+        let Ok(value) = row else {
+            return;
+        };
+
+        println!("{value}");
+    }
+}
+
 fn main() -> std::process::ExitCode {
+    //testing duckdb
+    let db_con_config = duckdb::Config::default().access_mode(ReadOnly).unwrap_or_default();
+    let db_conn = match Connection::open_with_flags("data/wowdb/wowdb", db_con_config) {
+        Ok(conn) => conn,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    println!("Connected to WoWDB Database");
+    query_list_tables(&db_conn);
+    return ExitCode::SUCCESS;
+
+    // log parsing
     let log_file = match fs::File::open(COMTBAT_LOG_PATH) {
         Ok(file) => file,
         Err(error) => {
