@@ -1,2 +1,15 @@
 Archive-WoWCombatLog-083126_184807.txt filter=lfs diff=lfs merge=lfs -text
 WoWCombatLog-090726_205649.txt filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7 filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellCastTimes.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellRadius.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/DungeonEncounter.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/JournalEncounterSection.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/JournalInstance.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellDuration.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellEffect.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellMisc.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellName.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/SpellRange.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/JournalEncounter.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/12.1.7/JournalEncounterCreature.csv filter=lfs diff=lfs merge=lfs -text
