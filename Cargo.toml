@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 duckdb = "1.20001.0"
+gpui = "0.2.2"
