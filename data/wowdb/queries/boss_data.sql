@@ -1,4 +1,4 @@
-.read queries/db_tables.sql
+-- .read queries/db_tables.sql
 
 set variable raid_id = (
 	select id from JournalInstance where Name_lang like 'The Venomous Abyss'
@@ -18,17 +18,18 @@ DESCRIBE JournalEncounterCreature;
 
 DESCRIBE SpellName;
 select 
-	spell.ID as 'Spell ID',
-	spell.Name_lang as 'Spell Name',
-	encounter.Title_lang as 'Boss Ability Name',
-	encounter.BodyText_lang as 'Boss Ability Description',
-	encounter.ParentSectionID as 'Parent ID'
+	spell.id as 'spell id',
+	spell.name_lang as 'spell name',
+	encounter.title_lang as 'boss ability name',
+	encounter.bodytext_lang as 'boss ability description',
+	encounter.parentsectionid as 'parent id'
 from 
-	JournalEncounterSection encounter 
-	JOIN SpellName spell on spell.ID = encounter.SpellID
+	journalencountersection encounter 
+	join spellname spell on spell.id = encounter.spellid
 where 
-	encounter.JournalEncounterID = getvariable('boss_encounter_id')
-	and encounter.SpellID <> 0
+	encounter.journalencounterid = getvariable('boss_encounter_id')
+	and encounter.spellid <> 0
+order by encounter.spellid
 ;
 
  -- .last

@@ -46,12 +46,8 @@ const COMTBAT_LOG_PATH: &str = "Archive-WoWCombatLog-083126_184807.txt";
 
 const COMBAT_LOG_TIMESTAMP_DELIMITER: &str = "  ";
 
-fn query_list_tables(connection: &duckdb::Connection) {
-    let query_result = connection.prepare(
-        "
-        SELECT table_name FROM information_schema.tables;
-    ",
-    );
+fn list_db_tables(connection: &duckdb::Connection) {
+    let query_result = connection.prepare("SELECT table_name FROM information_schema.tables;");
 
     let Ok(mut query_result_values) = query_result else {
         return;
@@ -71,6 +67,69 @@ fn query_list_tables(connection: &duckdb::Connection) {
     }
 }
 
+fn list_boss_data(connection: &duckdb::Connection, boss_name: &str) {
+    let Some(boss_id) = get_boss_encounter_id(connection, boss_name) else {
+        return;
+    };
+
+    let Ok(mut dbquery) = connection.prepare(
+        "
+    select 
+	    spell.id as 'spell id',
+	    spell.name_lang as 'spell name',
+	    encounter.title_lang as 'boss ability name',
+	    encounter.bodytext_lang as 'boss ability description',
+    from 
+	    journalencountersection encounter 
+	    join spellname spell on spell.id = encounter.spellid
+    where 
+	    encounter.journalencounterid = ?
+	    and encounter.spellid <> 0
+    order by encounter.spellid
+    ;",
+    ) else {
+        return;
+    };
+
+    let Ok(rows) = dbquery.query_map([boss_id], |row| {
+        return Ok((row.get::<_, u64>(0).unwrap_or_default(), row.get::<_, String>(1).unwrap_or_default(), row.get::<_, String>(2).unwrap_or_default(), row.get::<_, String>(3).unwrap_or_default()));
+    }) else {
+        return;
+    };
+
+    println!("{boss_name} sections:");
+    for row in rows {
+        let Ok(values) = row else {
+            return;
+        };
+
+        let (spell_id, spell_name, section_name, section_description) = values;
+        println!("{section_name} ({section_description}) -> {spell_id}:{spell_name}");
+    }
+}
+
+fn get_boss_encounter_id(connection: &duckdb::Connection, boss_name: &str) -> Option<u64> {
+    let mut dbquery = match connection.prepare("select id from JournalEncounter where Name_lang like ?;") {
+        Err(error) => {
+            eprint!("Failed to create prepared statement to fetch boss id: {error}");
+            return None;
+        }
+        Ok(value) => value,
+    };
+
+    let boss_id = match dbquery.query_row([boss_name], |row| {
+        return Ok(row.get::<_, u64>(0).unwrap_or_default());
+    }) {
+        Err(error) => {
+            eprint!("Failed to map boss id: {error}");
+            return None;
+        }
+        Ok(value) => value,
+    };
+
+    return Some(boss_id);
+}
+
 fn main() -> std::process::ExitCode {
     //testing duckdb
     let db_con_config = duckdb::Config::default().access_mode(ReadOnly).unwrap_or_default();
@@ -82,7 +141,9 @@ fn main() -> std::process::ExitCode {
         }
     };
     println!("Connected to WoWDB Database");
-    query_list_tables(&db_conn);
+
+    list_boss_data(&db_conn, "Ula'tek");
+
     return ExitCode::SUCCESS;
 
     // log parsing
