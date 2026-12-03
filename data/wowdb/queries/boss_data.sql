@@ -10,8 +10,14 @@ set variable boss_encounter_id = (
 	select id from JournalEncounter where JournalInstanceID = getvariable('raid_id') and Name_lang like 'Ula''tek'
 );
 
+select dungeon_enc.* from 
+	JournalEncounter encounter
+	join DungeonEncounter dungeon_enc on dungeon_enc.id = encounter.DungeonEncounterID
+where encounter.JournalInstanceID = getvariable('raid_id');
+
 -- select * from JournalEncounterCreature where JournalEncounterID = getvariable('boss_encounter_id');
 
+DESCRIBE DungeonEncounter;
 DESCRIBE JournalEncounterSection;
 DESCRIBE JournalEncounterCreature;
 --select Title_lang, BodyText_lang, Type, SpellID from JournalEncounterSection where JournalEncounterID = getvariable('boss_encounter_id') and SpellID <> 0;
