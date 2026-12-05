@@ -100,4 +100,18 @@ impl WoWDB {
         let db_connection = Connection::open_with_flags(db_path, db_con_config)?;
         return Ok(WoWDB { db_connection: db_connection });
     }
+
+    pub fn get_table_list(self) -> Result<Vec<String>> {
+        const TABLE_LIST_QUERY_TEXT: &str = "
+        SELECT table_name
+        FROM information_schema.tables;
+        ";
+
+        let mut query = self.db_connection.prepare(TABLE_LIST_QUERY_TEXT)?;
+        return query
+            .query_map([], |row| {
+                return Ok(row.get(0)?);
+            })?
+            .collect();
+    }
 }

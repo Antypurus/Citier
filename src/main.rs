@@ -49,7 +49,8 @@ fn main() -> std::process::ExitCode {
         }
     };
 
-    wowdb::dbcon::list_boss_data(&wowdb.db_connection, "Ula'tek");
+    //wowdb::dbcon::list_boss_data(&wowdb.db_connection, "Ula'tek");
+    println!("{:?}", wowdb.get_table_list());
 
     return ExitCode::SUCCESS;
 
