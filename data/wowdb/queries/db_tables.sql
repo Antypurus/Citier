@@ -11,7 +11,7 @@ create or replace table SpellCastTimes as select * from '12.2.0_ptr/SpellCastTim
 create or replace table SpellDuration as select * from '12.2.0_ptr/SpellDuration.csv';
 create or replace table SpellEffect as select * from '12.2.0_ptr/SpellEffect.csv';
 create or replace table SpellMisc as select * from '12.2.0_ptr/SpellMisc.csv';
--- create or replace table SpellName as select * from '12.2.0_ptr/SpellName.csv';
+create or replace table SpellName as select * from '12.1.7/SpellName.csv';
 create or replace table SpellRadius as select * from '12.2.0_ptr/SpellRadius.csv';
 create or replace table SpellRange as select * from '12.2.0_ptr/SpellRange.csv';
 

@@ -1,18 +1,5 @@
-mod log_parser {
-    pub mod event_type;
-    pub mod parse_utils;
-    pub mod tokenizer;
+mod log_parser;
 
-    pub mod events {
-        pub mod combat_event;
-        pub mod combat_log_info;
-        pub mod combatant_info;
-        pub mod event;
-        pub mod unhandled_event;
-        pub mod world_marker_events;
-        pub mod zone_change;
-    }
-}
 use log_parser::event_type::EventType;
 use log_parser::events::event::Event;
 use log_parser::tokenizer::event_tokenizer;
@@ -74,18 +61,18 @@ fn list_boss_data(connection: &duckdb::Connection, boss_name: &str) {
 
     let Ok(mut dbquery) = connection.prepare(
         "
-    select 
-	    spell.id as 'spell id',
-	    spell.name_lang as 'spell name',
-	    encounter.title_lang as 'boss ability name',
-	    encounter.bodytext_lang as 'boss ability description',
-    from 
-	    journalencountersection encounter 
-	    join spellname spell on spell.id = encounter.spellid
-    where 
-	    encounter.journalencounterid = ?
-	    and encounter.spellid <> 0
-    order by encounter.spellid
+    SELECT
+	    encounter.SpellID AS 'spell id',
+	    spell.Name_lang AS 'spell name',
+	    encounter.Title_lang AS 'boss ability name',
+	    encounter.BodyText_lang AS 'boss ability description'
+    FROM
+	    JournalEncounterSection encounter 
+	    LEFT JOIN SpellName spell on spell.ID = encounter.SpellID
+    WHERE
+	    encounter.JournalEncounterID = ?
+	    and encounter.SpellID <> 0
+    ORDER BY encounter.SpellID
     ;",
     ) else {
         return;
