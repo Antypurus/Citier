@@ -1,8 +1,8 @@
 use anyhow::bail;
 use duckdb::*;
 
-fn list_db_tables(connection: &duckdb::Connection) {
-    let query_result = connection.prepare("SELECT table_name FROM information_schema.tables;");
+fn list_db_tables(db: &WoWDB) {
+    let query_result = db.db_connection.prepare("SELECT table_name FROM information_schema.tables;");
 
     let Ok(mut query_result_values) = query_result else {
         return;
@@ -22,12 +22,12 @@ fn list_db_tables(connection: &duckdb::Connection) {
     }
 }
 
-pub fn list_boss_data(connection: &duckdb::Connection, boss_name: &str) {
-    let Some(boss_id) = get_boss_encounter_id(connection, boss_name) else {
+pub fn list_boss_data(db: &WoWDB, boss_name: &str) {
+    let Some(boss_id) = get_boss_encounter_id(db, boss_name) else {
         return;
     };
 
-    let Ok(mut dbquery) = connection.prepare(
+    let Ok(mut dbquery) = db.db_connection.prepare(
         "
     SELECT
 	    encounter.SpellID AS 'spell id',
@@ -35,7 +35,7 @@ pub fn list_boss_data(connection: &duckdb::Connection, boss_name: &str) {
 	    encounter.Title_lang AS 'boss ability name',
 	    encounter.BodyText_lang AS 'boss ability description'
     FROM
-	    JournalEncounterSection encounter 
+	    JournalEncounterSection encounter
 	    LEFT JOIN SpellName spell on spell.ID = encounter.SpellID
     WHERE
 	    encounter.JournalEncounterID = ?
@@ -63,8 +63,8 @@ pub fn list_boss_data(connection: &duckdb::Connection, boss_name: &str) {
     }
 }
 
-pub fn get_boss_encounter_id(connection: &duckdb::Connection, boss_name: &str) -> Option<u64> {
-    let mut dbquery = match connection.prepare("select id from JournalEncounter where Name_lang like ?;") {
+pub fn get_boss_encounter_id(db: &WoWDB, boss_name: &str) -> Option<u64> {
+    let mut dbquery = match db.db_connection.prepare("select id from JournalEncounter where Name_lang like ?;") {
         Err(error) => {
             eprint!("Failed to create prepared statement to fetch boss id: {error}");
             return None;
@@ -98,10 +98,12 @@ impl WoWDB {
     pub fn connect(db_path: &str) -> Result<WoWDB> {
         let db_con_config = duckdb::Config::default().access_mode(duckdb::AccessMode::ReadOnly)?;
         let db_connection = Connection::open_with_flags(db_path, db_con_config)?;
-        return Ok(WoWDB { db_connection: db_connection });
+        return Ok(WoWDB {
+            db_connection: db_connection,
+        });
     }
 
-    pub fn get_table_list(self) -> Result<Vec<String>> {
+    pub fn get_table_list(&self) -> Result<Vec<String>> {
         const TABLE_LIST_QUERY_TEXT: &str = "
         SELECT table_name
         FROM information_schema.tables;

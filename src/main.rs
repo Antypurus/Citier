@@ -17,6 +17,7 @@ use std::{eprint, fs, println};
 use wowdb::*;
 
 use crate::wowdb::dbcon::WoWDB;
+use crate::wowdb::instance::JournalInstance;
 
 // Makeup of a WoW Combat Event:
 // 10 Base Parameters:
@@ -49,8 +50,12 @@ fn main() -> std::process::ExitCode {
         }
     };
 
-    //wowdb::dbcon::list_boss_data(&wowdb.db_connection, "Ula'tek");
-    println!("{:?}", wowdb.get_table_list());
+    let Ok(raid_list) = JournalInstance::get_instance_list(&wowdb) else {
+        return ExitCode::FAILURE;
+    };
+    for raid in raid_list.instances {
+        println!("{}:{}", raid.id, raid.name);
+    }
 
     return ExitCode::SUCCESS;
 
