@@ -34,19 +34,11 @@ pub struct JournalInstanceList {
 }
 
 impl JournalInstance {
-    pub const RAID_LIST_QUERY_TEXT: &str = "SELECT ID, Name_lang, Description_lang, Flags FROM JournalInstance order by ID;";
-
-    pub fn from_row(row: &duckdb::Row) -> Result<Self, duckdb::Error> {
-        return Ok(JournalInstance {
-            id: row.get(0)?,
-            name: row.get(1)?,
-            description: row.get(2).unwrap_or_default(),
-            flags: row.get(3)?,
-        });
-    }
+    pub const INSTANCE_LIST_QUERY_TEXT: &str = "SELECT ID, Name_lang, Description_lang, Flags FROM JournalInstance order by ID;";
+    pub const GET_INSTANCE_BY_NAME_QUERY_TEXT: &str = "SELECT ID, Name_lang, Description_lang, Flags, from JournalInstance where Name_lang like ?;";
 
     pub fn get_instance_list(db: &WoWDB) -> Result<JournalInstanceList, duckdb::Error> {
-        let mut query = db.db_connection.prepare(JournalInstance::RAID_LIST_QUERY_TEXT)?;
+        let mut query = db.db_connection.prepare(JournalInstance::INSTANCE_LIST_QUERY_TEXT)?;
         let instances = query
             .query_map([], |row| {
                 return JournalInstance::from_row(row);
@@ -55,6 +47,22 @@ impl JournalInstance {
 
         return Ok(JournalInstanceList {
             instances: instances,
+        });
+    }
+
+    pub fn get_instance_by_name(db: &WoWDB, instance_name: &str) -> Result<JournalInstance, duckdb::Error> {
+        let mut query = db.db_connection.prepare(JournalInstance::GET_INSTANCE_BY_NAME_QUERY_TEXT)?;
+        return query.query_one([instance_name], |row| {
+            return JournalInstance::from_row(row);
+        });
+    }
+
+    pub fn from_row(row: &duckdb::Row) -> Result<Self, duckdb::Error> {
+        return Ok(JournalInstance {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            description: row.get(2).unwrap_or_default(),
+            flags: row.get(3)?,
         });
     }
 }

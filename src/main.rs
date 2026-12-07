@@ -57,6 +57,8 @@ fn main() -> std::process::ExitCode {
         println!("{}:{}", raid.id, raid.name);
     }
 
+    println!("{:?}", JournalInstance::get_instance_by_name(&wowdb, "The Worldcore"));
+
     return ExitCode::SUCCESS;
 
     // log parsing
