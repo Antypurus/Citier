@@ -25,7 +25,7 @@ pub struct JournalInstance {
     pub id: u64,
     pub name: String,
     pub description: String,
-    pub flags: u64,
+    pub flags: i64,
 }
 
 #[derive(Debug)]

@@ -17,6 +17,7 @@ use std::{eprint, fs, println};
 use wowdb::*;
 
 use crate::wowdb::dbcon::WoWDB;
+use crate::wowdb::encounter::JournalEncounter;
 use crate::wowdb::instance::JournalInstance;
 
 // Makeup of a WoW Combat Event:
@@ -50,14 +51,16 @@ fn main() -> std::process::ExitCode {
         }
     };
 
-    let Ok(raid_list) = JournalInstance::get_instance_list(&wowdb) else {
+    let Ok(wordcore_raid) = JournalInstance::get_instance_by_name(&wowdb, "The Worldcore") else {
         return ExitCode::FAILURE;
     };
-    for raid in raid_list.instances {
-        println!("{}:{}", raid.id, raid.name);
-    }
+    let Ok(worldcore_encounter) = JournalEncounter::get_instance_encounter_list(&wowdb, &wordcore_raid) else {
+        return ExitCode::FAILURE;
+    };
 
-    println!("{:?}", JournalInstance::get_instance_by_name(&wowdb, "The Worldcore"));
+    for encounter in worldcore_encounter.encounters {
+        println!("{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
+    }
 
     return ExitCode::SUCCESS;
 
