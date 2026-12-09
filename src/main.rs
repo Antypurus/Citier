@@ -68,6 +68,10 @@ fn main() -> std::process::ExitCode {
 
     for encounter in worldcore_encounters.encounters {
         println!("{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
+        let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");
+        for section in sections {
+            println!("\t{:?}", section);
+        }
     }
 
     return ExitCode::SUCCESS;
