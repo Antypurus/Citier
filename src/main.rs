@@ -51,14 +51,22 @@ fn main() -> std::process::ExitCode {
         }
     };
 
-    let Ok(wordcore_raid) = JournalInstance::get_instance_by_name(&wowdb, "The Worldcore") else {
-        return ExitCode::FAILURE;
+    let wordcore_raid = match JournalInstance::get_instance_by_name(&wowdb, "The Worldcore") {
+        Ok(raid) => raid,
+        Err(error) => {
+            eprintln!("{}:{}\t{error}", file!(), line!());
+            return ExitCode::FAILURE;
+        }
     };
-    let Ok(worldcore_encounter) = JournalEncounter::get_instance_encounter_list(&wowdb, &wordcore_raid) else {
-        return ExitCode::FAILURE;
+    let worldcore_encounters = match JournalEncounter::get_instance_encounter_list(&wowdb, &wordcore_raid) {
+        Ok(encounters) => encounters,
+        Err(error) => {
+            eprintln!("{}:{}\t{error}", file!(), line!());
+            return ExitCode::FAILURE;
+        }
     };
 
-    for encounter in worldcore_encounter.encounters {
+    for encounter in worldcore_encounters.encounters {
         println!("{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
     }
 

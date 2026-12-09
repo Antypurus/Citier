@@ -16,3 +16,4 @@ data/wowdb/12.1.7/JournalEncounterCreature.csv filter=lfs diff=lfs merge=lfs -te
 data/wowdb/12.1.7/ filter=lfs diff=lfs merge=lfs -text
 data/wowdb/12.1.7/** filter=lfs diff=lfs merge=lfs -text
 data/wowdb/12.1.7/*.csv filter=lfs diff=lfs merge=lfs -text
+data/wowdb/** filter=lfs diff=lfs merge=lfs -text
