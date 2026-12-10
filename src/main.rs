@@ -147,18 +147,28 @@ fn logminie() -> std::process::ExitCode {
     return ExitCode::SUCCESS;
 }
 
+struct EmptyView;
+
+impl Render for EmptyView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        return div().size_full().bg(rgb(0xFF_00_FF_FF));
+    }
+}
+
 fn gpui_mine() -> std::process::ExitCode {
     gpui::Application::new().run(|context: &mut gpui::App| {
         let bounds = Bounds::centered(None, size(px(600.), px(600.)), context);
-        context.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                ..Default::default()
-            },
-            |_window, context|{
-                return context.new(|_| EmptyView);
-            },
-        ).unwrap();
+        context
+            .open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    ..Default::default()
+                },
+                |_window, context| {
+                    return context.new(|_| EmptyView);
+                },
+            )
+            .unwrap();
         context.activate(true);
     });
     return ExitCode::SUCCESS;
