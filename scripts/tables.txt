@@ -1,0 +1,12 @@
+DungeonEncounter
+JournalEncounter
+JournalEncounterCreature
+JournalEncounterSection
+JournalInstance
+Spell
+SpellCastTimes
+SpellDuration
+SpellEffect
+SpellMisc
+SpellRadius
+SpellRange
