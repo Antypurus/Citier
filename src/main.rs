@@ -3,18 +3,18 @@
 mod log_parser;
 mod wowdb;
 
+use duckdb::arrow::compute::kernels::window;
 use log_parser::event_type::EventType;
 use log_parser::events::event::Event;
 use log_parser::tokenizer::event_tokenizer;
 
+use gpui::*;
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader};
 use std::process::ExitCode;
 use std::process::exit;
 use std::str::FromStr;
 use std::{eprint, fs, println};
-
-use wowdb::*;
 
 use crate::wowdb::dbcon::WoWDB;
 use crate::wowdb::encounter::JournalEncounter;
@@ -40,9 +40,7 @@ const COMTBAT_LOG_PATH: &str = "Archive-WoWCombatLog-083126_184807.txt";
 
 const COMBAT_LOG_TIMESTAMP_DELIMITER: &str = "  ";
 
-fn main() -> std::process::ExitCode {
-    //testing duckdb
-
+fn datamine() -> std::process::ExitCode {
     let wowdb = match WoWDB::default() {
         Ok(wowdb) => wowdb,
         Err(error) => {
@@ -75,7 +73,9 @@ fn main() -> std::process::ExitCode {
     }
 
     return ExitCode::SUCCESS;
+}
 
+fn logminie() -> std::process::ExitCode {
     // log parsing
     let log_file = match fs::File::open(COMTBAT_LOG_PATH) {
         Ok(file) => file,
@@ -145,4 +145,25 @@ fn main() -> std::process::ExitCode {
     }
 
     return ExitCode::SUCCESS;
+}
+
+fn gpui_mine() -> std::process::ExitCode {
+    gpui::Application::new().run(|context: &mut gpui::App| {
+        let bounds = Bounds::centered(None, size(px(600.), px(600.)), context);
+        context.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            |_window, context|{
+                return context.new(|_| EmptyView);
+            },
+        ).unwrap();
+        context.activate(true);
+    });
+    return ExitCode::SUCCESS;
+}
+
+fn main() -> std::process::ExitCode {
+    return gpui_mine();
 }
