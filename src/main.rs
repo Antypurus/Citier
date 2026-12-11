@@ -65,7 +65,7 @@ fn datamine() -> std::process::ExitCode {
     };
 
     for encounter in worldcore_encounters.encounters {
-        println!("{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
+        println!("\n\n{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
         let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");
         for section in sections {
             println!("\t{:?}", section);
@@ -151,7 +151,7 @@ struct EmptyView;
 
 impl Render for EmptyView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        return div().size_full().bg(rgb(0xFF_00_FF_FF));
+        return div().size_full().bg(rgb(0xFF_FF_FF_FF));
     }
 }
 
@@ -175,5 +175,6 @@ fn gpui_mine() -> std::process::ExitCode {
 }
 
 fn main() -> std::process::ExitCode {
+    return datamine();
     return gpui_mine();
 }
