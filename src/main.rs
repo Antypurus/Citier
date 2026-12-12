@@ -19,6 +19,7 @@ use std::{eprint, fs, println};
 use crate::wowdb::dbcon::WoWDB;
 use crate::wowdb::encounter::JournalEncounter;
 use crate::wowdb::instance::JournalInstance;
+use crate::wowdb::spell::SpellData;
 
 // Makeup of a WoW Combat Event:
 // 10 Base Parameters:
@@ -48,6 +49,9 @@ fn datamine() -> std::process::ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
+    println!("\n\n{:?}\n\n", SpellData::get_by_id(&wowdb, 53));
+    return ExitCode::SUCCESS;
 
     let wordcore_raid = match JournalInstance::get_instance_by_name(&wowdb, "The Worldcore") {
         Ok(raid) => raid,
