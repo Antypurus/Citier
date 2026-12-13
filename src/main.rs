@@ -50,9 +50,6 @@ fn datamine() -> std::process::ExitCode {
         }
     };
 
-    println!("\n\n{:?}\n\n", SpellData::get_by_id(&wowdb, 53));
-    return ExitCode::SUCCESS;
-
     let wordcore_raid = match JournalInstance::get_instance_by_name(&wowdb, "The Worldcore") {
         Ok(raid) => raid,
         Err(error) => {
@@ -68,10 +65,11 @@ fn datamine() -> std::process::ExitCode {
         }
     };
 
-    for encounter in worldcore_encounters.encounters {
+    let encounter = worldcore_encounters.encounters.first().expect("failed to get first element");
+    {
         println!("\n\n{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
         let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");
-        for section in sections {
+        for section in &sections {
             println!("\t{:?}", section);
         }
     }

@@ -1,6 +1,7 @@
 use duckdb::{Connection, Row};
+use std::collections::HashMap;
 
-use crate::wowdb::{self, dbcon::WoWDB, instance::JournalInstance};
+use crate::wowdb::{self, dbcon::WoWDB, encounter_section::*, instance::JournalInstance};
 
 /* Table:
 ┌───────────────────────────────┐
@@ -20,27 +21,6 @@ use crate::wowdb::{self, dbcon::WoWDB, instance::JournalInstance};
 │ Flags                 bigint  │
 │ DifficultyMask        bigint  │
 └───────────────────────────────┘
-
-┌───────────────────────────────────┐
-│      JournalEncounterSection      │
-│                                   │
-│ ID                        bigint  │
-│ Title_lang                varchar │
-│ BodyText_lang             varchar │
-│ JournalEncounterID        bigint  │
-│ OrderIndex                bigint  │
-│ ParentSectionID           bigint  │
-│ FirstChildSectionID       bigint  │
-│ NextSiblingSectionID      bigint  │
-│ Type                      bigint  │
-│ IconCreatureDisplayInfoID bigint  │
-│ UiModelSceneID            bigint  │
-│ SpellID                   bigint  │
-│ IconFileDataID            bigint  │
-│ Flags                     bigint  │
-│ IconFlags                 bigint  │
-│ DifficultyMask            bigint  │
-└───────────────────────────────────┘
  */
 
 #[derive(Debug)]
@@ -57,28 +37,6 @@ pub struct JournalEncounter {
 #[derive(Debug)]
 pub struct JournalEncounterList {
     pub encounters: Vec<JournalEncounter>,
-}
-
-#[derive(Debug)]
-enum EncounterSectionType {
-    Root,
-    Ability,
-    Creature,
-    Overview,
-    Unknown,
-}
-
-#[derive(Debug)]
-pub struct JournalEncounterSection {
-    pub id: u64,
-    pub section_name: String,
-    pub section_description: String,
-    pub order_index: i64,
-    pub section_type: EncounterSectionType,
-    pub spell_id: u64,
-    pub flags: i64,
-    pub icon_flags: i64,
-    pub difficulty_mask: i64,
 }
 
 impl JournalEncounter {
@@ -117,40 +75,21 @@ impl JournalEncounter {
         });
     }
 
-    pub fn get_encounter_sections(self, db: &WoWDB) -> Result<Vec<JournalEncounterSection>, duckdb::Error> {
+    pub fn get_encounter_sections(&self, db: &WoWDB) -> Result<JournalEncounterSections, duckdb::Error> {
         let mut query = db.db_connection.prepare(JournalEncounter::GET_ENCOUNTER_SECTIONS_QUERY_TEXT)?;
-        return query
+        let mut sections = query
             .query_map([self.id], |row| {
                 return Ok(JournalEncounterSection::from_row(row)?);
             })?
-            .collect::<Result<Vec<JournalEncounterSection>, duckdb::Error>>();
-    }
-}
+            .collect::<Result<Vec<JournalEncounterSection>, duckdb::Error>>()?;
 
-impl EncounterSectionType {
-    pub fn from_value(type_value: i64) -> Self {
-        return match type_value {
-            0 => EncounterSectionType::Root,
-            1 => EncounterSectionType::Creature,
-            2 => EncounterSectionType::Ability,
-            3 => EncounterSectionType::Overview,
-            _ => EncounterSectionType::Unknown,
+        let mut result_sections = JournalEncounterSections {
+            section_id_map: HashMap::new(),
         };
-    }
-}
+        for section in sections {
+            result_sections.section_id_map.insert(section.id, section);
+        }
 
-impl JournalEncounterSection {
-    pub fn from_row(row: &duckdb::Row) -> Result<Self, duckdb::Error> {
-        return Ok(JournalEncounterSection {
-            id: row.get(0)?,
-            section_name: row.get(1).unwrap_or_default(),
-            section_description: row.get(2).unwrap_or_default(),
-            order_index: row.get(3)?,
-            section_type: EncounterSectionType::from_value(row.get(4)?),
-            spell_id: row.get(5)?,
-            flags: row.get(6)?,
-            icon_flags: row.get(7)?,
-            difficulty_mask: row.get(8)?,
-        });
+        return Ok(result_sections);
     }
 }
