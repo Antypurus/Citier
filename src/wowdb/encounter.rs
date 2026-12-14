@@ -75,7 +75,7 @@ impl JournalEncounter {
         });
     }
 
-    pub fn get_encounter_sections(&self, db: &WoWDB) -> Result<JournalEncounterSections, duckdb::Error> {
+    pub fn get_encounter_sections(&self, db: &WoWDB) -> Result<JournalEncounterSectionList, duckdb::Error> {
         let mut query = db.db_connection.prepare(JournalEncounter::GET_ENCOUNTER_SECTIONS_QUERY_TEXT)?;
         let mut sections = query
             .query_map([self.id], |row| {
@@ -83,7 +83,7 @@ impl JournalEncounter {
             })?
             .collect::<Result<Vec<JournalEncounterSection>, duckdb::Error>>()?;
 
-        let mut result_sections = JournalEncounterSections {
+        let mut result_sections = JournalEncounterSectionList {
             section_id_map: HashMap::new(),
         };
         for section in sections {

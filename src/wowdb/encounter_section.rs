@@ -23,7 +23,9 @@ use std::collections::hash_map::*;
 └───────────────────────────────────┘
 */
 
-#[derive(Debug)]
+/* basic structures for containing un-correlated encounter section data from database */
+
+#[derive(Debug, PartialEq, Eq)]
 enum EncounterSectionType {
     Root,
     Ability,
@@ -46,7 +48,7 @@ pub struct JournalEncounterSection {
 }
 
 #[derive(Debug)]
-pub struct JournalEncounterSections {
+pub struct JournalEncounterSectionList {
     pub section_id_map: HashMap<u64, JournalEncounterSection>,
 }
 
@@ -78,11 +80,49 @@ impl JournalEncounterSection {
     }
 }
 
-impl<'a> IntoIterator for &'a JournalEncounterSections {
+impl<'a> IntoIterator for &'a JournalEncounterSectionList {
     type Item = &'a JournalEncounterSection;
     type IntoIter = std::collections::hash_map::Values<'a, u64, JournalEncounterSection>;
 
     fn into_iter(self) -> Self::IntoIter {
         return self.section_id_map.values();
+    }
+}
+
+/* Structs that make up section tree for an encounter */
+enum EncounterMechanic {
+    Header,
+    Overview,
+    Creature,
+    Ability,
+    Unknown,
+}
+
+pub struct EncounterMechanicsNode {
+    node: EncounterMechanic,
+    children: Vec<EncounterMechanicsNode>,
+}
+
+pub struct EncounterMechanicsTree {
+    roots: Vec<EncounterMechanicsNode>,
+}
+
+impl EncounterMechanicsTree {
+    pub fn from_section_list(sections: JournalEncounterSectionList) -> Self {
+        let mut roots: Vec<EncounterMechanicsNode> = Vec::new();
+        for section in sections.section_id_map {
+            if section.1.section_type != EncounterSectionType::Root {
+                continue;
+            };
+
+            roots.push(EncounterMechanicsNode {
+                node: EncounterMechanic::Header,
+                children: Vec::new(),
+            });
+        }
+
+        return EncounterMechanicsTree {
+            roots: Vec::new(),
+        };
     }
 }

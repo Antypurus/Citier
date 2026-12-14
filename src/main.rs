@@ -18,6 +18,7 @@ use std::{eprint, fs, println};
 
 use crate::wowdb::dbcon::WoWDB;
 use crate::wowdb::encounter::JournalEncounter;
+use crate::wowdb::encounter_section::EncounterMechanicsTree;
 use crate::wowdb::instance::JournalInstance;
 use crate::wowdb::spell::SpellData;
 
@@ -69,9 +70,7 @@ fn datamine() -> std::process::ExitCode {
     {
         println!("\n\n{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
         let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");
-        for section in &sections {
-            println!("\t{:?}", section);
-        }
+        let section_tree = EncounterMechanicsTree::from_section_list(sections);
     }
 
     return ExitCode::SUCCESS;
