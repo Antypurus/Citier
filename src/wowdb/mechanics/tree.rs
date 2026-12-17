@@ -31,6 +31,14 @@ pub enum EncounterMechanic {
     Unknown,
 }
 
+/// Every section of an encounter, grouped under the id of its parent section.
+/// Key 0 holds the top-level sections (they have no parent).
+/// The map owns the sections; building the tree moves them out of it.
+type SectionsByParentId = HashMap<u64, Vec<JournalEncounterSection>>;
+
+/// `parent_id` value that marks a section as top-level.
+const NO_PARENT: u64 = 0;
+
 /* Inherent impls */
 
 impl EncounterMechanicsTree {
@@ -42,42 +50,31 @@ impl EncounterMechanicsTree {
     /// (e.g. The Coiled Altar has a section whose parent's `first_child_id` is 0), and
     /// following them would silently drop those sections.
     pub fn from_section_list(sections: JournalEncounterSectionList) -> Self {
-        // Group every section under its parent. Key 0 holds the top-level sections.
-        // The map owns the sections now; `sections` is consumed by this loop.
-        let mut children_by_parent: HashMap<u64, Vec<JournalEncounterSection>> = HashMap::new();
-        for section in sections {
-            children_by_parent.entry(section.parent_id).or_default().push(section);
-        }
-        // Journal order instead of HashMap order.
-        for children in children_by_parent.values_mut() {
-            children.sort_by_key(|section| section.order_index);
-        }
-
-        // `remove` hands back the owned Vec of children, so each section is moved into
-        // exactly one node. That's why this closure needs `mut`: it changes the map.
-        let mut build_children = |parent_id: u64| -> Vec<EncounterMechanicsNode> {
-            return match children_by_parent.remove(&parent_id) {
-                Some(children) => children.into_iter().map(EncounterMechanicsNode::from_section).collect(),
-                None => Vec::new(),
-            };
-        };
+        let mut sections_by_parent_id = Self::group_sections_by_parent_id(sections);
 
         // Top-down walk: fill in a node's children completely, then queue them.
-        let mut roots = build_children(0);
-        let mut processing_queue: Vec<&mut EncounterMechanicsNode> = roots.iter_mut().collect();
-        while let Some(node) = processing_queue.pop() {
-            node.children = build_children(node.section_id);
-            processing_queue.extend(node.children.iter_mut());
+        //
+        // The queue holds `&mut` references into the tree. That is only allowed because a node's
+        // `children` Vec is fully built before we take references into it, and is never pushed to
+        // again afterwards (pushing could reallocate the Vec and invalidate those references).
+        let mut roots: Vec<EncounterMechanicsNode> = Self::take_children_of(NO_PARENT, &mut sections_by_parent_id);
+
+        let mut processing_queue: Vec<&mut EncounterMechanicsNode> = Vec::new();
+        for root in roots.iter_mut() {
+            processing_queue.push(root);
         }
 
-        // Every connected section has been removed from the map, so whatever is left has a
-        // parent chain that never reaches 0 (missing parent or a cycle). Report it so bad
-        // data doesn't go unnoticed.
-        let mut unconnected: Vec<u64> = children_by_parent.values().flatten().map(|section| section.id).collect();
-        if !unconnected.is_empty() {
-            unconnected.sort();
-            eprintln!("{}:{}\t{} encounter section(s) are not connected to the tree: {:?}", file!(), line!(), unconnected.len(), unconnected);
+        // `pop` moves the reference out of the queue, so the queue and `node` never both
+        // point at the same node.
+        while let Some(node) = processing_queue.pop() {
+            node.children = Self::take_children_of(node.section_id, &mut sections_by_parent_id);
+
+            for child in node.children.iter_mut() {
+                processing_queue.push(child);
+            }
         }
+
+        Self::report_unconnected_sections(&sections_by_parent_id);
 
         return EncounterMechanicsTree {
             roots: roots,
@@ -86,30 +83,107 @@ impl EncounterMechanicsTree {
 
     /// Total number of mechanics nodes across all roots.
     pub fn node_count(&self) -> usize {
-        return self.roots.iter().map(|root| root.node_count()).sum();
+        let mut count: usize = 0;
+        for root in &self.roots {
+            count += root.node_count();
+        }
+        return count;
+    }
+
+    /// Moves every section into a map keyed by its parent's id, with each group of siblings
+    /// sorted into journal order (`order_index`) instead of the random order of the input HashMap.
+    fn group_sections_by_parent_id(sections: JournalEncounterSectionList) -> SectionsByParentId {
+        let mut sections_by_parent_id: SectionsByParentId = HashMap::new();
+
+        // `sections` is consumed by this loop: each section is moved into the map.
+        for section in sections {
+            // `entry().or_default()` gets the sibling list for this parent, creating an empty one
+            // the first time the parent is seen. One hash lookup instead of a get + insert.
+            let siblings: &mut Vec<JournalEncounterSection> = sections_by_parent_id.entry(section.parent_id).or_default();
+            siblings.push(section);
+        }
+
+        for siblings in sections_by_parent_id.values_mut() {
+            siblings.sort_by_key(|section| section.order_index);
+        }
+
+        return sections_by_parent_id;
+    }
+
+    /// Removes the children of `parent_id` from the map and turns them into tree nodes
+    /// (without their own children yet). Returns an empty Vec if the parent has no children.
+    ///
+    /// `remove` (not `get`) hands back the owned Vec, so each section is moved into exactly
+    /// one node, and anything still left in the map afterwards was never reached.
+    fn take_children_of(parent_id: u64, sections_by_parent_id: &mut SectionsByParentId) -> Vec<EncounterMechanicsNode> {
+        let child_sections: Vec<JournalEncounterSection> = match sections_by_parent_id.remove(&parent_id) {
+            Some(child_sections) => child_sections,
+            None => return Vec::new(),
+        };
+
+        let mut child_nodes: Vec<EncounterMechanicsNode> = Vec::with_capacity(child_sections.len());
+        for section in child_sections {
+            child_nodes.push(EncounterMechanicsNode::from_section(section));
+        }
+        return child_nodes;
+    }
+
+    /// After the walk, every connected section has been removed from the map, so whatever is
+    /// left has a parent chain that never reaches 0 (missing parent or a cycle). Report it so
+    /// bad data doesn't go unnoticed.
+    fn report_unconnected_sections(sections_by_parent_id: &SectionsByParentId) {
+        let mut unconnected_ids: Vec<u64> = Vec::new();
+        for siblings in sections_by_parent_id.values() {
+            for section in siblings {
+                unconnected_ids.push(section.id);
+            }
+        }
+
+        if unconnected_ids.is_empty() {
+            return;
+        }
+
+        unconnected_ids.sort();
+        eprintln!(
+            "{}:{}\t{} encounter section(s) are not connected to the tree: {:?}",
+            file!(),
+            line!(),
+            unconnected_ids.len(),
+            unconnected_ids
+        );
     }
 }
 
 impl EncounterMechanicsNode {
     fn from_section(mut section: JournalEncounterSection) -> Self {
-        // Move the title out first; the rest of `section` is then handed whole to
-        // `EncounterMechanic::from`. `mem::take` leaves an empty String behind, which is fine
-        // because we own `section` and it is dropped at the end of this function anyway.
-        let title = std::mem::take(&mut section.section_name);
+        // Copy the plain number fields out first, while `section` is still whole.
+        let section_id: u64 = section.id;
+        let spell_id: u64 = section.spell_id;
+
+        // Move the title out. `mem::take` leaves an empty String behind, which is fine because
+        // we own `section` and it is dropped at the end of this function anyway.
+        let title: String = std::mem::take(&mut section.section_name);
+
+        // Hand the rest of the section (by value) to the mechanic, which moves out whatever
+        // data its variant needs. `section` can't be used after this line.
+        let mechanic: EncounterMechanic = EncounterMechanic::from(section);
+
         return EncounterMechanicsNode {
-            // Fields are evaluated top to bottom, so these copies happen before
-            // `section` is moved on the `node:` line.
-            section_id: section.id,
+            section_id: section_id,
             title: title,
-            spell_id: section.spell_id,
-            node: EncounterMechanic::from(section),
+            spell_id: spell_id,
+            node: mechanic,
             children: Vec::new(),
         };
     }
 
     /// Number of nodes in the subtree rooted at this node, including itself.
     pub fn node_count(&self) -> usize {
-        return 1 + self.children.iter().map(|child| child.node_count()).sum::<usize>();
+        let mut count: usize = 1; // this node
+        for child in &self.children {
+            count += child.node_count();
+        }
+        return count;
     }
 }
 
