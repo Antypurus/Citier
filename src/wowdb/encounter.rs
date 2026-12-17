@@ -46,7 +46,8 @@ impl JournalEncounter {
         ORDER BY OrderIndex;";
 
     pub const GET_ENCOUNTER_SECTIONS_QUERY_TEXT: &str = "
-        SELECT ID, Title_lang, BodyText_lang, OrderIndex, Type, SpellID, Flags, IconFlags, DifficultyMask 
+        SELECT 
+            ID, Title_lang, BodyText_lang, OrderIndex, ParentSectionID, FirstChildSectionID, NextSiblingSectionID, Type, SpellID, Flags, IconFlags, DifficultyMask
         FROM JournalEncounterSection where JournalEncounterID = ?
         ORDER BY OrderIndex;";
 
