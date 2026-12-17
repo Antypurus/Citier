@@ -94,3 +94,13 @@ impl<'a> IntoIterator for &'a JournalEncounterSectionList {
         return self.section_id_map.values();
     }
 }
+
+/// Consuming iteration (`for section in sections`): yields owned sections and uses up the list.
+impl IntoIterator for JournalEncounterSectionList {
+    type Item = JournalEncounterSection;
+    type IntoIter = std::collections::hash_map::IntoValues<u64, JournalEncounterSection>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        return self.section_id_map.into_values();
+    }
+}

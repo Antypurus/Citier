@@ -70,8 +70,9 @@ fn datamine() -> std::process::ExitCode {
     {
         println!("\n\n{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
         let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");
-        let section_tree = EncounterMechanicsTree::from_section_list(&sections);
-        println!("{} sections, {} tree nodes\n\n{section_tree}", sections.section_id_map.len(), section_tree.node_count());
+        let section_count = sections.section_id_map.len(); // read before the tree takes ownership
+        let section_tree = EncounterMechanicsTree::from_section_list(sections);
+        println!("{} sections, {} tree nodes\n\n{section_tree}", section_count, section_tree.node_count());
     }
 
     return ExitCode::SUCCESS;

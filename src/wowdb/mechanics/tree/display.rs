@@ -46,7 +46,7 @@ impl EncounterMechanicsNode {
 impl fmt::Display for EncounterMechanic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let label = match self {
-            EncounterMechanic::Header => "Header",
+            EncounterMechanic::Header { .. } => "Header",
             EncounterMechanic::Overview => "Overview",
             EncounterMechanic::Creature => "Creature",
             EncounterMechanic::Ability => "Ability",
