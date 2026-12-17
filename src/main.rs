@@ -17,10 +17,10 @@ use std::str::FromStr;
 use std::{eprint, fs, println};
 
 use crate::wowdb::dbcon::WoWDB;
-use crate::wowdb::encounter::JournalEncounter;
-use crate::wowdb::encounter_section::EncounterMechanicsTree;
-use crate::wowdb::instance::JournalInstance;
-use crate::wowdb::spell::SpellData;
+use crate::wowdb::tables::encounter::JournalEncounter;
+use crate::wowdb::mechanics::EncounterMechanicsTree;
+use crate::wowdb::tables::instance::JournalInstance;
+use crate::wowdb::tables::spell::SpellData;
 
 // Makeup of a WoW Combat Event:
 // 10 Base Parameters:
@@ -66,7 +66,7 @@ fn datamine() -> std::process::ExitCode {
         }
     };
 
-    let encounter = worldcore_encounters.encounters.first().expect("failed to get first element");
+    let encounter = worldcore_encounters.encounters.last().expect("failed to get first element");
     {
         println!("\n\n{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
         let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");

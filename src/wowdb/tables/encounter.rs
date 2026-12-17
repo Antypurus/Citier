@@ -1,7 +1,7 @@
 use duckdb::{Connection, Row};
 use std::collections::HashMap;
 
-use crate::wowdb::{self, dbcon::WoWDB, encounter_section::*, instance::JournalInstance};
+use crate::wowdb::{self, dbcon::WoWDB, tables::encounter_section::*, tables::instance::JournalInstance};
 
 /* Table:
 ┌───────────────────────────────┐
