@@ -33,11 +33,21 @@ pub struct OverviewEncounterMechanic {
 }
 
 #[derive(Debug)]
+pub struct CreatureEncounterMechanic {
+    pub description: String,
+}
+
+#[derive(Debug)]
+pub struct AbilityEncounterMechanic {
+    pub description: String,
+}
+
+#[derive(Debug)]
 pub enum EncounterMechanic {
     Header(HeaderEncounterMechanic),
     Overview(OverviewEncounterMechanic),
-    Creature,
-    Ability,
+    Creature(CreatureEncounterMechanic),
+    Ability(AbilityEncounterMechanic),
     Unknown,
 }
 
@@ -204,8 +214,12 @@ impl From<JournalEncounterSection> for EncounterMechanic {
             EncounterSectionType::Overview => EncounterMechanic::Overview(OverviewEncounterMechanic {
                 description: section.section_description,
             }),
-            EncounterSectionType::Ability => EncounterMechanic::Ability,
-            EncounterSectionType::Creature => EncounterMechanic::Creature,
+            EncounterSectionType::Ability => EncounterMechanic::Ability(AbilityEncounterMechanic {
+                description: section.section_description,
+            }),
+            EncounterSectionType::Creature => EncounterMechanic::Creature(CreatureEncounterMechanic {
+                description: section.section_description,
+            }),
             EncounterSectionType::Unknown => EncounterMechanic::Unknown,
         };
     }

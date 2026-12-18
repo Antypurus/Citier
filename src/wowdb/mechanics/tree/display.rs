@@ -101,8 +101,20 @@ impl fmt::Display for EncounterMechanic {
                     Cow::Borrowed("Overview")
                 }
             }
-            EncounterMechanic::Creature => Cow::Borrowed("Creature"),
-            EncounterMechanic::Ability => Cow::Borrowed("Ability"),
+            EncounterMechanic::Creature(creature_node) => {
+                if !creature_node.description.is_empty() {
+                    Cow::Owned(format!("Creature - {}", creature_node.description))
+                } else {
+                    Cow::Borrowed("Creature")
+                }
+            }
+            EncounterMechanic::Ability(ability_node) => {
+                if !ability_node.description.is_empty() {
+                    Cow::Owned(format!("Ability - {}", ability_node.description))
+                } else {
+                    Cow::Borrowed("Ability")
+                }
+            }
             EncounterMechanic::Unknown => Cow::Borrowed("Unknown"),
         };
         // Single exit through `pad`, so width/alignment/precision flags like {:<8} or {:.40}
