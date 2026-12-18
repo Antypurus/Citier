@@ -87,13 +87,20 @@ impl fmt::Display for EncounterMechanic {
         // Cow = "borrowed or owned": the fixed labels stay borrowed (no allocation),
         // only the header with a description allocates a String.
         let label: Cow<str> = match self {
-            EncounterMechanic::Header {
-                description,
-            } if !description.is_empty() => Cow::Owned(format!("Header - {description}")),
-            EncounterMechanic::Header {
-                ..
-            } => Cow::Borrowed("Header"),
-            EncounterMechanic::Overview => Cow::Borrowed("Overview"),
+            EncounterMechanic::Header(header_node) => {
+                if !header_node.description.is_empty() {
+                    Cow::Owned(format!("Header - {}", header_node.description))
+                } else {
+                    Cow::Borrowed("Header")
+                }
+            }
+            EncounterMechanic::Overview(overview_node) => {
+                if !overview_node.description.is_empty() {
+                    Cow::Owned(format!("Overview - {}", overview_node.description))
+                } else {
+                    Cow::Borrowed("Overview")
+                }
+            }
             EncounterMechanic::Creature => Cow::Borrowed("Creature"),
             EncounterMechanic::Ability => Cow::Borrowed("Ability"),
             EncounterMechanic::Unknown => Cow::Borrowed("Unknown"),

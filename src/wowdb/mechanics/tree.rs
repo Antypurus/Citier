@@ -23,9 +23,19 @@ pub struct EncounterMechanicsNode {
 }
 
 #[derive(Debug)]
+pub struct HeaderEncounterMechanic {
+    pub description: String,
+}
+
+#[derive(Debug)]
+pub struct OverviewEncounterMechanic {
+    pub description: String,
+}
+
+#[derive(Debug)]
 pub enum EncounterMechanic {
-    Header { description: String },
-    Overview,
+    Header(HeaderEncounterMechanic),
+    Overview(OverviewEncounterMechanic),
     Creature,
     Ability,
     Unknown,
@@ -144,13 +154,7 @@ impl EncounterMechanicsTree {
         }
 
         unconnected_ids.sort();
-        eprintln!(
-            "{}:{}\t{} encounter section(s) are not connected to the tree: {:?}",
-            file!(),
-            line!(),
-            unconnected_ids.len(),
-            unconnected_ids
-        );
+        eprintln!("{}:{}\t{} encounter section(s) are not connected to the tree: {:?}", file!(), line!(), unconnected_ids.len(), unconnected_ids);
     }
 }
 
@@ -194,12 +198,14 @@ impl From<JournalEncounterSection> for EncounterMechanic {
     /// out of the section. We own `section`, so moving its fields out is allowed.
     fn from(section: JournalEncounterSection) -> Self {
         return match section.section_type {
-            EncounterSectionType::Root => EncounterMechanic::Header {
+            EncounterSectionType::Root => EncounterMechanic::Header(HeaderEncounterMechanic {
                 description: section.section_description,
-            },
+            }),
+            EncounterSectionType::Overview => EncounterMechanic::Overview(OverviewEncounterMechanic {
+                description: section.section_description,
+            }),
             EncounterSectionType::Ability => EncounterMechanic::Ability,
             EncounterSectionType::Creature => EncounterMechanic::Creature,
-            EncounterSectionType::Overview => EncounterMechanic::Overview,
             EncounterSectionType::Unknown => EncounterMechanic::Unknown,
         };
     }
