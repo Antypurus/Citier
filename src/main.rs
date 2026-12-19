@@ -17,8 +17,8 @@ use std::str::FromStr;
 use std::{eprint, fs, println};
 
 use crate::wowdb::dbcon::WoWDB;
-use crate::wowdb::tables::encounter::JournalEncounter;
 use crate::wowdb::mechanics::EncounterMechanicsTree;
+use crate::wowdb::tables::encounter::JournalEncounter;
 use crate::wowdb::tables::instance::JournalInstance;
 use crate::wowdb::tables::spell::SpellData;
 
@@ -71,7 +71,7 @@ fn datamine() -> std::process::ExitCode {
         println!("\n\n{}({}):{} - {}", encounter.id, encounter.order_index, encounter.name, encounter.description);
         let sections = encounter.get_encounter_sections(&wowdb).expect("failed to get encounter sections");
         let section_count = sections.section_id_map.len(); // read before the tree takes ownership
-        let section_tree = EncounterMechanicsTree::from_section_list(sections);
+        let section_tree = EncounterMechanicsTree::from_section_list(sections, &wowdb);
         println!("{} sections, {} tree nodes\n\n{section_tree}", section_count, section_tree.node_count());
     }
 

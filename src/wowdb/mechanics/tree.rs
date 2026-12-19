@@ -1,6 +1,12 @@
 use std::collections::HashMap;
 
-use crate::wowdb::tables::encounter_section::{EncounterSectionType, JournalEncounterSection, JournalEncounterSectionList};
+use crate::wowdb::{
+    dbcon::WoWDB,
+    tables::{
+        encounter_section::{EncounterSectionType, JournalEncounterSection, JournalEncounterSectionList},
+        spell::SpellData,
+    },
+};
 
 // Pretty printing (`Display`) lives in its own file. As a child module it can still read the
 // private fields below.
@@ -17,7 +23,7 @@ pub struct EncounterMechanicsTree {
 pub struct EncounterMechanicsNode {
     section_id: u64,
     title: String,
-    spell_id: u64,
+    spell: Option<SpellData>,
     node: EncounterMechanic,
     children: Vec<EncounterMechanicsNode>,
 }
@@ -69,7 +75,7 @@ impl EncounterMechanicsTree {
     /// The `first_child_id` / `next_sibling_id` chains are sometimes broken in the data
     /// (e.g. The Coiled Altar has a section whose parent's `first_child_id` is 0), and
     /// following them would silently drop those sections.
-    pub fn from_section_list(sections: JournalEncounterSectionList) -> Self {
+    pub fn from_section_list(sections: JournalEncounterSectionList, db: &WoWDB) -> Self {
         let mut sections_by_parent_id = Self::group_sections_by_parent_id(sections);
 
         // Top-down walk: fill in a node's children completely, then queue them.
@@ -77,7 +83,7 @@ impl EncounterMechanicsTree {
         // The queue holds `&mut` references into the tree. That is only allowed because a node's
         // `children` Vec is fully built before we take references into it, and is never pushed to
         // again afterwards (pushing could reallocate the Vec and invalidate those references).
-        let mut roots: Vec<EncounterMechanicsNode> = Self::take_children_of(NO_PARENT, &mut sections_by_parent_id);
+        let mut roots: Vec<EncounterMechanicsNode> = Self::take_children_of(NO_PARENT, &mut sections_by_parent_id, db);
 
         let mut processing_queue: Vec<&mut EncounterMechanicsNode> = Vec::new();
         for root in roots.iter_mut() {
@@ -87,7 +93,7 @@ impl EncounterMechanicsTree {
         // `pop` moves the reference out of the queue, so the queue and `node` never both
         // point at the same node.
         while let Some(node) = processing_queue.pop() {
-            node.children = Self::take_children_of(node.section_id, &mut sections_by_parent_id);
+            node.children = Self::take_children_of(node.section_id, &mut sections_by_parent_id, db);
 
             for child in node.children.iter_mut() {
                 processing_queue.push(child);
@@ -135,7 +141,7 @@ impl EncounterMechanicsTree {
     ///
     /// `remove` (not `get`) hands back the owned Vec, so each section is moved into exactly
     /// one node, and anything still left in the map afterwards was never reached.
-    fn take_children_of(parent_id: u64, sections_by_parent_id: &mut SectionsByParentId) -> Vec<EncounterMechanicsNode> {
+    fn take_children_of(parent_id: u64, sections_by_parent_id: &mut SectionsByParentId, db: &WoWDB) -> Vec<EncounterMechanicsNode> {
         let child_sections: Vec<JournalEncounterSection> = match sections_by_parent_id.remove(&parent_id) {
             Some(child_sections) => child_sections,
             None => return Vec::new(),
@@ -143,14 +149,11 @@ impl EncounterMechanicsTree {
 
         let mut child_nodes: Vec<EncounterMechanicsNode> = Vec::with_capacity(child_sections.len());
         for section in child_sections {
-            child_nodes.push(EncounterMechanicsNode::from_section(section));
+            child_nodes.push(EncounterMechanicsNode::from_section(section, db));
         }
         return child_nodes;
     }
 
-    /// After the walk, every connected section has been removed from the map, so whatever is
-    /// left has a parent chain that never reaches 0 (missing parent or a cycle). Report it so
-    /// bad data doesn't go unnoticed.
     fn report_unconnected_sections(sections_by_parent_id: &SectionsByParentId) {
         let mut unconnected_ids: Vec<u64> = Vec::new();
         for siblings in sections_by_parent_id.values() {
@@ -169,10 +172,13 @@ impl EncounterMechanicsTree {
 }
 
 impl EncounterMechanicsNode {
-    fn from_section(mut section: JournalEncounterSection) -> Self {
+    fn from_section(mut section: JournalEncounterSection, db: &WoWDB) -> Self {
         // Copy the plain number fields out first, while `section` is still whole.
         let section_id: u64 = section.id;
-        let spell_id: u64 = section.spell_id;
+        let spell: Option<SpellData> = match section.spell_id {
+            0 => None,
+            _ => Some(SpellData::get_by_id(db, section.spell_id).expect("failed to get spell data")),
+        };
 
         // Move the title out. `mem::take` leaves an empty String behind, which is fine because
         // we own `section` and it is dropped at the end of this function anyway.
@@ -185,7 +191,7 @@ impl EncounterMechanicsNode {
         return EncounterMechanicsNode {
             section_id: section_id,
             title: title,
-            spell_id: spell_id,
+            spell: spell,
             node: mechanic,
             children: Vec::new(),
         };
