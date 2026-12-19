@@ -160,6 +160,14 @@ impl Render for EmptyView {
 
 fn gpui_mine() -> std::process::ExitCode {
     gpui::Application::new().run(|context: &mut gpui::App| {
+        context
+            .on_window_closed(|cx| {
+                if cx.windows().is_empty() {
+                    cx.quit();
+                }
+            })
+            .detach();
+
         let bounds = Bounds::centered(None, size(px(600.), px(600.)), context);
         context
             .open_window(
@@ -178,6 +186,6 @@ fn gpui_mine() -> std::process::ExitCode {
 }
 
 fn main() -> std::process::ExitCode {
-    return datamine();
+    //return datamine();
     return gpui_mine();
 }
