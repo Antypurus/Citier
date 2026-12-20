@@ -186,6 +186,6 @@ fn gpui_mine() -> std::process::ExitCode {
 }
 
 fn main() -> std::process::ExitCode {
-    //return datamine();
+    return datamine();
     return gpui_mine();
 }

@@ -97,6 +97,14 @@ impl EncounterMechanicsNode {
                 writeln!(f, "{details_prefix}Aura:")?;
                 write_wrapped_text(f, &detail_text_prefix, &spell.aura_description)?;
             }
+            {
+                writeln!(f, "{details_prefix}References:")?;
+
+                let references = spell.get_referenced_spells();
+                for reference in references {
+                    write_wrapped_text(f, &detail_text_prefix, &reference)?;
+                }
+            }
             wrote_anything = true;
         }
 

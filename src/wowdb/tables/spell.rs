@@ -1,6 +1,6 @@
 use duckdb::{Connection, Row};
 
-use crate::wowdb::{self, dbcon::WoWDB};
+use crate::wowdb::{self, dbcon::WoWDB, text_parser::tokenize_wowdb_text};
 
 /* Table:
 ┌──────────────────────────────┐
@@ -44,5 +44,10 @@ impl SpellData {
         return query.query_one([spell_id], |row| {
             return SpellData::from_row(row);
         });
+    }
+
+    pub fn get_referenced_spells(&self) -> Vec<&str> {
+        let referenced_spell_ids = tokenize_wowdb_text(&self.description);
+        return referenced_spell_ids;
     }
 }
