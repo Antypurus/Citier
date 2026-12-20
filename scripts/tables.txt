@@ -10,3 +10,8 @@ SpellEffect
 SpellMisc
 SpellRadius
 SpellRange
+MapDifficulty
+ContentTuning
+ContentTuningXExpected
+ExpectedStat
+ExpectedStatMod
