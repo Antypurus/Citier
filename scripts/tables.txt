@@ -10,6 +10,8 @@ SpellEffect
 SpellMisc
 SpellRadius
 SpellRange
+SpellAuraOptions
+SpellTargetRestrictions
 MapDifficulty
 ContentTuning
 ContentTuningXExpected
