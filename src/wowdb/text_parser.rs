@@ -1,5 +1,21 @@
 use std::{collections::HashSet, hash::Hash};
 
+enum SpellEmbedType {
+    Name,
+    Description,
+    Aura,
+}
+
+enum TokenType {
+    Value(String),
+    SpellEmbed { spell_id: u64, embed_type: SpellEmbedType },
+    Variable(String),
+    Expression(String),
+    Conditional(String),
+    ScaledValue { factor: f64, op: String, reference: String },
+    Grammar { first: String, second: String, grammar_type: String },
+}
+
 pub fn tokenize_wowdb_text(text: &str) -> Vec<&str> {
     let mut tokens: Vec<&str> = Vec::new();
     let words = text.split_whitespace();
@@ -32,7 +48,7 @@ pub fn categorize_token(token: &str) {
         [b'$', b'?', condition @ ..] => {
             println!("Conditional: {}", str::from_utf8(condition).expect(""));
         }
-        //divide scaled
+        //scaled
         [b'$', scale_op @ (b'/' | b'*'), rest @ ..] => {
             println!("Op: {} Scale: {}", scale_op, str::from_utf8(rest).expect(""));
         }
