@@ -1,36 +1,47 @@
-use std::{collections::HashSet, hash::Hash};
+use std::{collections::HashSet, hash::Hash, ops::Range};
 
+#[derive(Debug)]
 enum SpellEmbedType {
     Name,
     Description,
     Aura,
 }
 
-enum TokenType {
+#[derive(Debug)]
+enum SpellTextPlaceholderKind<'a> {
     Value(String),
     SpellEmbed { spell_id: u64, embed_type: SpellEmbedType },
-    Variable(String),
+    Variable { variable_name: &'a str },
     Expression(String),
     Conditional(String),
     ScaledValue { factor: f64, op: String, reference: String },
     Grammar { first: String, second: String, grammar_type: String },
+    None,
 }
 
-pub fn tokenize_wowdb_text(text: &str) -> Vec<&str> {
-    let mut tokens: Vec<&str> = Vec::new();
-    let words = text.split_whitespace();
-    for word in words {
+#[derive(Debug)]
+pub struct SpellTextPlaceholder<'a> {
+    pub range: Range<usize>,
+    pub kind: SpellTextPlaceholderKind<'a>,
+}
+
+pub fn FindSpellTextPlaceholders(text: &str) -> Vec<SpellTextPlaceholder> {
+    let mut tokens: Vec<SpellTextPlaceholder> = Vec::new();
+
+    for word in text.split_whitespace() {
         if word.starts_with('$') {
-            //tokens.push(word.trim_left_matches('$'));
-            //tokens.push(word);
-            categorize_token(word);
+            let kind = CategorizeSpellTextPlaceholder(word);
+            tokens.push(SpellTextPlaceholder {
+                range: 0..1,
+                kind: kind,
+            });
         }
     }
 
     return tokens;
 }
 
-pub fn categorize_token(token: &str) {
+pub fn CategorizeSpellTextPlaceholder(token: &str) -> SpellTextPlaceholderKind {
     match token.as_bytes() {
         //spell embed
         [b'$', b'@', rest @ ..] => {
@@ -62,6 +73,8 @@ pub fn categorize_token(token: &str) {
             classify_simple_value_token(&token[1..]);
         }
     }
+
+    return SpellTextPlaceholderKind::None;
 }
 
 pub fn classify_simple_value_token(token: &str) {

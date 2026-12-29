@@ -102,7 +102,7 @@ impl EncounterMechanicsNode {
 
                 let references = spell.get_referenced_spells();
                 for reference in references {
-                    write_wrapped_text(f, &detail_text_prefix, &reference)?;
+                    writeln!(f, "{details_prefix}{reference:?}");
                 }
             }
             wrote_anything = true;

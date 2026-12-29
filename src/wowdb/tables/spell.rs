@@ -1,6 +1,10 @@
 use duckdb::{Connection, Row};
 
-use crate::wowdb::{self, dbcon::WoWDB, text_parser::tokenize_wowdb_text};
+use crate::wowdb::{
+    self,
+    dbcon::WoWDB,
+    text_parser::{FindSpellTextPlaceholders, SpellTextPlaceholder},
+};
 
 /* Table:
 ┌──────────────────────────────┐
@@ -46,8 +50,8 @@ impl SpellData {
         });
     }
 
-    pub fn get_referenced_spells(&self) -> Vec<&str> {
-        let referenced_spell_ids = tokenize_wowdb_text(&self.description);
+    pub fn get_referenced_spells(&self) -> Vec<SpellTextPlaceholder> {
+        let referenced_spell_ids = FindSpellTextPlaceholders(&self.description);
         return referenced_spell_ids;
     }
 }
