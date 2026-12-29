@@ -25,14 +25,18 @@ pub struct SpellTextPlaceholder<'a> {
     pub kind: SpellTextPlaceholderKind<'a>,
 }
 
-pub fn FindSpellTextPlaceholders(text: &str) -> Vec<SpellTextPlaceholder> {
+pub fn GatherTooltipSpellTextPlaceholders(text: &str) -> Vec<SpellTextPlaceholder> {
     let mut tokens: Vec<SpellTextPlaceholder> = Vec::new();
 
     for word in text.split_whitespace() {
         if word.starts_with('$') {
             let kind = CategorizeSpellTextPlaceholder(word);
+
+            let tokenStartIndex = (word.as_ptr() as usize) - (text.as_ptr() as usize);
+            let tokenEndIndex = tokenStartIndex + word.len();
+
             tokens.push(SpellTextPlaceholder {
-                range: 0..1,
+                range: tokenStartIndex..tokenEndIndex,
                 kind: kind,
             });
         }

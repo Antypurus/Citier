@@ -3,7 +3,7 @@ use duckdb::{Connection, Row};
 use crate::wowdb::{
     self,
     dbcon::WoWDB,
-    text_parser::{FindSpellTextPlaceholders, SpellTextPlaceholder},
+    text_parser::{GatherTooltipSpellTextPlaceholders, SpellTextPlaceholder},
 };
 
 /* Table:
@@ -51,7 +51,7 @@ impl SpellData {
     }
 
     pub fn get_referenced_spells(&self) -> Vec<SpellTextPlaceholder> {
-        let referenced_spell_ids = FindSpellTextPlaceholders(&self.description);
+        let referenced_spell_ids = GatherTooltipSpellTextPlaceholders(&self.description);
         return referenced_spell_ids;
     }
 }
