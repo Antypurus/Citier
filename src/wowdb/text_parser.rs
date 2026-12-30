@@ -123,5 +123,7 @@ pub fn CategorizeSpellTextPlaceholder(token: &str) -> SpellTextPlaceholderKind {
 }
 
 pub fn classify_simple_value_token(token: &str) {
+    //structure of a value reference:
+    //<spell_id: digit_chain><value_type: character><index: digit_chain>
     println!("Token for simple value classification: {}", token);
 }
