@@ -7,6 +7,24 @@ enum SpellEmbedType {
     Aura,
 }
 
+enum ValueReferenceType {
+    EffectValue,   //s
+    EffectMinimum, //m
+    EffectMaximum, //M
+    PeriodicTotal, //o
+    TickPeriod,    //t
+    Radius,        //a
+    MaxRadius,     //A
+    ChainTargets,  //x
+    Duration,      //d
+    MaxStacks,     //u
+    ProcChance,    //h
+    ProcCharges,   //n
+    MaxTargets,    //i
+    Range,         //r
+    None,
+}
+
 #[derive(Debug)]
 enum SpellTextPlaceholderKind<'a> {
     Value(String),
@@ -45,6 +63,28 @@ pub fn GatherTooltipSpellTextPlaceholders(text: &str) -> Vec<SpellTextPlaceholde
     return tokens;
 }
 
+impl ValueReferenceType {
+    pub fn from_utf8_char(reference_type: u8) -> Self {
+        return match reference_type {
+            b's' => ValueReferenceType::EffectValue,
+            b'm' => ValueReferenceType::EffectMinimum,
+            b'M' => ValueReferenceType::EffectMaximum,
+            b'o' => ValueReferenceType::PeriodicTotal,
+            b't' => ValueReferenceType::TickPeriod,
+            b'a' => ValueReferenceType::Radius,
+            b'A' => ValueReferenceType::MaxRadius,
+            b'x' => ValueReferenceType::ChainTargets,
+            b'd' => ValueReferenceType::Duration,
+            b'u' => ValueReferenceType::MaxStacks,
+            b'h' => ValueReferenceType::ProcChance,
+            b'n' => ValueReferenceType::ProcCharges,
+            b'i' => ValueReferenceType::MaxTargets,
+            b'r' => ValueReferenceType::Range,
+            _ => ValueReferenceType::None,
+        };
+    }
+}
+
 pub fn CategorizeSpellTextPlaceholder(token: &str) -> SpellTextPlaceholderKind {
     match token.as_bytes() {
         //spell embed
@@ -73,6 +113,7 @@ pub fn CategorizeSpellTextPlaceholder(token: &str) -> SpellTextPlaceholderKind {
         }
         //simple value
         _ => {
+            let val = token.bytes().nth(0);
             println!("Simple Value: {}", token);
             classify_simple_value_token(&token[1..]);
         }
