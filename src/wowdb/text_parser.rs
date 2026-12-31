@@ -7,6 +7,7 @@ enum SpellEmbedType {
     Aura,
 }
 
+#[derive(Debug)]
 enum ValueReferenceType {
     EffectValue,   //s
     EffectMinimum, //m
@@ -26,8 +27,15 @@ enum ValueReferenceType {
 }
 
 #[derive(Debug)]
+struct ValueReference {
+    spell_id: Option<u64>,
+    kind: ValueReferenceType,
+    index: u64,
+}
+
+#[derive(Debug)]
 enum SpellTextPlaceholderKind<'a> {
-    Value(String),
+    Value(ValueReference),
     SpellEmbed { spell_id: u64, embed_type: SpellEmbedType },
     Variable { variable_name: &'a str },
     Expression(String),
